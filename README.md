@@ -120,7 +120,7 @@ python3 acesso_sala.py
 ```
 
 - Aproxime o crachá do leitor.
-- **`Ctrl+C`**: encerra e exibe o **relatório final** no terminal.
+- **`Ctrl+C`**: encerra, exibe o **relatório final** no terminal e grava **`relatorio_sessao_*.csv`** (resumo).
 
 Se houver erro de permissão em GPIO:
 
@@ -149,8 +149,9 @@ No **mesmo Wi-Fi** da Pi, abra no celular ou PC:
 
 Ex.: `http://10.1.24.69:5000`
 
-- **Parar leituras** — encerra o loop e libera o GPIO (equivalente a encerrar o modo terminal).
+- **Parar leituras** — encerra o loop e libera o GPIO; em segundos aparece no painel a mensagem com o caminho do **`relatorio_sessao_*.csv`** (resumo da sessão).
 - **Reiniciar leituras** — sobe o leitor de novo sem fechar o processo.
+- **Ctrl+C** no terminal onde roda `app.py` — encerra o servidor e grava outro **`relatorio_sessao_*.csv`** com o resumo atual.
 
 > Em laboratório, o firewall da rede pode bloquear a porta 5000 entre aparelhos; teste primeiro no próprio navegador da Pi (`http://127.0.0.1:5000`) ou use `hostname -I` para confirmar o IP.
 
@@ -170,21 +171,35 @@ Ex.: `http://10.1.24.69:5000`
 
 ## Relatório e CSV
 
-Ao interromper o programa:
+São dois arquivos diferentes:
 
-- Tempo total na sala por funcionário (sessões completas entrada → saída).
-- Lista de tentativas por pessoa **sem autorização** (quantidade).
-- Total de **tentativas de invasão** (tags não cadastradas).
+### 1. `logs_acesso.csv` — log de eventos (durante o uso)
 
-Eventos são gravados em **`logs_acesso.csv`** com colunas:
+Cada leitura relevante gera uma linha enquanto o programa roda.
 
-`timestamp_iso`, `evento`, `tag_id`, `nome`, `detalhe`
-
-Exemplo de leitura com Pandas:
+Colunas: `timestamp_iso`, `evento`, `tag_id`, `nome`, `detalhe`
 
 ```python
 import pandas as pd
 df = pd.read_csv("logs_acesso.csv")
+```
+
+### 2. `relatorio_sessao_YYYYMMDD_HHMMSS.csv` — resumo ao parar
+
+Gerado automaticamente quando:
+
+- você usa **`Ctrl+C`** ao rodar `acesso_sala.py` (depois do texto do relatório no terminal), ou
+- na **interface web**: ao clicar **Parar leituras** (mensagem no painel com o caminho), ou ao encerrar o `app.py` com **Ctrl+C**.
+
+Contém o consolidado da sessão: tempo total na sala por pessoa, tentativas sem autorização por nome e total de invasões.
+
+Colunas: `timestamp_fim_sessao`, `tipo`, `nome`, `valor`, `unidade`
+
+- `tipo` pode ser `TEMPO_NA_SALA`, `TENTATIVA_NAO_AUTORIZADA` ou `INVASOES_TOTAL`.
+
+```python
+import pandas as pd
+df = pd.read_csv("relatorio_sessao_20260406_213000.csv")  # use o nome gerado
 ```
 
 ---

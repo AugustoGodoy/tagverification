@@ -11,6 +11,11 @@ build/
 
 # Log gerado em execução (opcional: versionar um exemplo)
 logs_acesso.csv
+relatorio_sessao_*.csv
+
+# Testes locais com mock (não versionar)
+tests/
+requirements-dev.txt
 
 # IDE
 .idea/

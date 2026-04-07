@@ -61,20 +61,6 @@ TAGS: Dict[int, Cadastro] = {
     # 111222333: Cadastro("Visitante sem acesso", TipoTag.CONHECIDO_SEM_ACESSO),
 }
 
-
-def buscar_cadastro(tag_id: object) -> Optional[Cadastro]:
-    """Localiza cadastro por ID (int ou string numérica)."""
-    if tag_id is None:
-        return None
-    if tag_id in TAGS:
-        return TAGS[tag_id]
-    try:
-        k = int(tag_id)
-    except (TypeError, ValueError):
-        return None
-    return TAGS.get(k)
-
-
 @dataclass
 class EstadoAutorizado:
     dentro: bool = False
@@ -219,6 +205,46 @@ def relatorio_para_dict(r: Relatorio) -> dict:
         "tentativas_nao_autorizado": dict(r.tentativas_nao_autorizado),
         "tentativas_invasao": r.tentativas_invasao,
     }
+
+
+def escrever_relatorio_sessao_csv(
+    relatorio: Relatorio,
+    caminho: Optional[Path] = None,
+) -> Path:
+    """
+    Grava resumo da sessão em CSV (Pandas-friendly), distinto do log de eventos.
+    """
+    if caminho is None:
+        caminho = (
+            CSV_LOG_PATH.parent
+            / datetime.now().strftime("relatorio_sessao_%Y%m%d_%H%M%S.csv")
+        )
+    else:
+        caminho = Path(caminho)
+
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    fim = datetime.now().isoformat(timespec="seconds")
+
+    with caminho.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            ["timestamp_fim_sessao", "tipo", "nome", "valor", "unidade"],
+        )
+        for nome, seg in sorted(relatorio.tempo_na_sala_seg.items()):
+            w.writerow([fim, "TEMPO_NA_SALA", nome, f"{seg:.2f}", "segundos"])
+        for nome, q in sorted(relatorio.tentativas_nao_autorizado.items()):
+            w.writerow([fim, "TENTATIVA_NAO_AUTORIZADA", nome, str(q), "vezes"])
+        w.writerow(
+            [
+                fim,
+                "INVASOES_TOTAL",
+                "",
+                str(relatorio.tentativas_invasao),
+                "vezes",
+            ],
+        )
+
+    return caminho.resolve()
 
 
 def imprimir_relatorio(relatorio: Relatorio) -> None:
@@ -374,6 +400,11 @@ def main() -> None:
         sys.exit(1)
 
     imprimir_relatorio(relatorio)
+    try:
+        p = escrever_relatorio_sessao_csv(relatorio)
+        print(f"Relatório da sessão (resumo CSV): {p}")
+    except OSError as e:
+        print(f"Não foi possível gravar relatório CSV: {e}")
 
 
 if __name__ == "__main__":
