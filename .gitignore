@@ -1,0 +1,19 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Log gerado em execução (opcional: versionar um exemplo)
+logs_acesso.csv
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
